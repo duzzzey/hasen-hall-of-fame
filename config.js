@@ -1,7 +1,7 @@
-// Hier die Web-App-URL aus Google Apps Script eintragen (endet auf /exec).
+// Web-App-URL aus Google Apps Script (endet auf /exec).
 // Leer lassen = Demo-Modus mit Beispieldaten.
 window.SCHWIMMEN_CONFIG = {
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzFxdFvrygbL9vKnE2pE1ubWbi-um9dCFTt_Lr1T18m2Oqw7cj7X1ArdnCTeTFoHZGY/exec',
   TITEL: 'Hörsteiner Hasen Hall of Fame',
   // Wert pro Spieler bei einem Unentschieden (z. B. 0.47 = knapp ein halber Sieg)
   UNENTSCHIEDEN_WERT: 0.47,
