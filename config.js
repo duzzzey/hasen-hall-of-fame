@@ -8,3 +8,6 @@ window.SCHWIMMEN_CONFIG = {
   // Farbmodus: 'auto' (dunkel von 17 bis 8 Uhr), 'hell' oder 'dunkel'. Am Monitor auch per Link: index.html?thema=dunkel
   THEMA: 'auto'
 };
+
+// versteckte Elemente wirklich ausblenden
+(function () { var s = document.createElement('style'); s.textContent = '[hidden]{display:none!important}'; document.head.appendChild(s); })();
