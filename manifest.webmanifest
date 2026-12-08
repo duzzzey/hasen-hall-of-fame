@@ -1,0 +1,10 @@
+{
+  "name": "Hörsteiner Hasen Hall of Fame",
+  "short_name": "Hall of Fame",
+  "start_url": "eingabe.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E090A",
+  "theme_color": "#3E0A12",
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }]
+}

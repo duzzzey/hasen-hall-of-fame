@@ -1,4 +1,4 @@
-// Web-App-URL aus Google Apps Script (endet auf /exec).
+// Hier die Web-App-URL aus Google Apps Script eintragen (endet auf /exec).
 // Leer lassen = Demo-Modus mit Beispieldaten.
 window.SCHWIMMEN_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbzFxdFvrygbL9vKnE2pE1ubWbi-um9dCFTt_Lr1T18m2Oqw7cj7X1ArdnCTeTFoHZGY/exec',
@@ -11,3 +11,5 @@ window.SCHWIMMEN_CONFIG = {
 
 // versteckte Elemente wirklich ausblenden
 (function () { var s = document.createElement('style'); s.textContent = '[hidden]{display:none!important}'; document.head.appendChild(s); })();
+// App-Funktionen (Icon, Vollbild, Offline-Start) für die Eingabe laden
+document.write('<script src="pwa.js"><\/script>');
