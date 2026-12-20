@@ -51,7 +51,7 @@ const LIGA='1390761671420559360',ICH='knacksi2glory',SL='https://api.sleeper.app
 const $=id=>document.getElementById(id),E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f2=n=>(Math.round(n*100)/100).toFixed(2);
 const J=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u.split('?')[0]+' → HTTP '+r.status);return r.json();};
-let farbe={},logo={},starter={},gesehen={},spielGeprueft={},schlange=[],laeuft=false,gegner={},woche=null,saison=null,teams={},proj={},projZeit=0,projWoche=null,spiele={},alt=null,liveNFL=false,timer=null,erster=true;
+const START=Date.now();let bald=false,neueZuege=[],sumZeit=0,ersterLauf=true,farbe={},logo={},starter={},gesehen={},spielGeprueft={},schlange=[],laeuft=false,gegner={},woche=null,saison=null,teams={},proj={},projZeit=0,projWoche=null,spiele={},alt=null,liveNFL=false,timer=null,erster=true;
 const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
 function rest(team){const g=spiele[team];if(!g)return 0;if(g.state==='pre')return 1;if(g.state==='post')return 0;
   const [m,s]=String(g.clock||'0:00').split(':').map(Number);const per=g.period||1;if(per>4)return .03;return Math.max(0,Math.min(1,((4-per)*15+(m||0)+(s||0)/60)/60));}
@@ -73,10 +73,12 @@ async function projektionen(){
   const d=await J('https://api.sleeper.com/projections/nfl/'+saison+'/'+woche+'?season_type=regular&'+pos);
   proj={};d.forEach(p=>{const pl=p.player||{};proj[p.player_id]={p:(p.stats&&p.stats.pts_ppr)||0,t:p.team||pl.team,vn:pl.first_name||'',nn:pl.last_name||'',pos:pl.position||''};});projZeit=Date.now();projWoche=woche;
 }
-async function nfl(){
-  const d=await J(ESPN);spiele={};liveNFL=false;
+async function nfl(d){
+  spiele={};liveNFL=false;bald=false;neueZuege=[];const jetzt=Date.now();
   const g=d.events.map(e=>{const c=e.competitions[0],h=c.competitors.find(x=>x.homeAway==='home'),a=c.competitors.find(x=>x.homeAway==='away'),t=e.status.type;
     const o={id:e.id,state:t.state,period:e.status.period,clock:e.status.displayClock,ab:[h.team.abbreviation,a.team.abbreviation]};spiele[h.team.abbreviation]=o;spiele[a.team.abbreviation]=o;if(t.state==='in')liveNFL=true;
+    if(t.state==='pre'&&new Date(e.date)-jetzt<10*6e4)bald=true;
+    const lp=c.situation&&c.situation.lastPlay;if(t.state==='in'&&lp&&lp.id)neueZuege.push({p:lp,g:o});
     [h,a].forEach(c=>{farbe[c.team.abbreviation]=c.team.color;logo[c.team.abbreviation]=c.team.logo;});
     return {h,a,t,d:new Date(e.date),sit:c.situation};});
   g.sort((x,y)=>({in:0,pre:1,post:2}[x.t.state]-{in:0,pre:1,post:2}[y.t.state])||(x.d-y.d));
@@ -87,8 +89,7 @@ async function nfl(){
     const st=pre?zeit(x):post?'Final'+(x.t.detail&&/OT/.test(x.t.detail)?' (OT)':''):(x.t.shortDetail||'');
     return `<div class="g${x.t.state==='in'?' live':''}">${zeile(x.a,post&&sa<sh,!pre)}${zeile(x.h,post&&sh<sa,!pre)}<span class="st">${E(st)}</span></div>`;}).join(''):'<div class="dim">Keine Spiele diese Woche.</div>';
 }
-async function fantasy(){
-  const mu=await J(SL+'league/'+LIGA+'/matchups/'+woche);
+async function fantasy(mu){
   const paare={};mu.forEach(m=>{if(m.matchup_id==null)return;(paare[m.matchup_id]=paare[m.matchup_id]||[]).push(m);});
   const liste=Object.values(paare).filter(p=>p.length===2).map(p=>{
     const s=p.map(m=>{let pr=0,va=0;(m.starters||[]).forEach((id,k)=>{if(!id||id==='0')return;const ist=(m.starters_points&&m.starters_points[k])||0,pj=proj[id];
@@ -126,10 +127,12 @@ function kurzAusVoll(v){v=String(v).trim().replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)
 async function spielzuege(){
   const ids=[...new Set(Object.values(spiele).filter(g=>g.state==='in'||(g.state==='post'&&spielGeprueft[g.id]!=='fertig')).map(g=>g.id))];
   for(const id of ids){const g=Object.values(spiele).find(x=>x.id===id);let s;try{s=await J('https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event='+id);}catch(e){continue;}
-    const erst=!spielGeprueft[id];spielGeprueft[id]=g.state==='post'?'fertig':'live';
+    const erst=!spielGeprueft[id]&&Date.now()-START<9e4;spielGeprueft[id]=g.state==='post'?'fertig':'live';
     const plays=[].concat(...((s.drives&&s.drives.previous)||[]).map(d=>d.plays||[]),(s.drives&&s.drives.current&&s.drives.current.plays)||[]);
-    plays.forEach(p=>{if(!p||!p.id||gesehen[p.id])return;gesehen[p.id]=1;if(erst)return;
-      const typ=(p.type&&p.type.text)||'',txt=p.text||'',yd=p.statYardage||0,td=/touchdown/i.test(typ)||/TOUCHDOWN/.test(txt);
+    plays.forEach(p=>zug(p,g,erst));}
+}
+function zug(p,g,erst){if(!p||!p.id||gesehen[p.id])return;gesehen[p.id]=1;if(erst)return;
+      const typ=(p.type&&p.type.text)||'',txt=p.text||'',ym=/for (-?\d+) yards?|(\d+) Yd/i.exec(txt),yd=p.statYardage||(ym?+(ym[1]||ym[2]):0),td=/touchdown/i.test(typ)||/TOUCHDOWN/.test(txt);
       if(/field goal|punt|kickoff|penalty|extra point|two-point/i.test(typ)&&!td)return;if(p.isPenalty)return;
       const lang=yd>=40&&/pass|rush|run/i.test(typ+' '+txt);if(!td&&!lang)return;
       const kern=txt.replace(/^(\([^)]*\)\s*)+/,'').split(/,? TOUCHDOWN| \(|\. [A-Z]\.[A-Za-z]+ extra point/)[0];const namen=(kern.match(/[A-Z][a-zA-Z']{0,2}\.\s?[A-Z][A-Za-z'.-]+/g)||[]).map(n=>n.replace(/\.$/,''));
@@ -137,7 +140,7 @@ async function spielzuege(){
       const beteiligt=[];namen.forEach(n=>finde(n,g.ab).forEach(x=>{if(!beteiligt.some(y=>y.id===x.id&&y.r===x.r))beteiligt.push(x);}));
       if(!beteiligt.length)return;
       const hp=finde(haupt,g.ab)[0]||beteiligt[0];
-      zeige({art:td?'td':'lang',yd,typ,txt,hp,beteiligt});});}
+      zeige({art:td?'td':'lang',yd,typ,txt,hp,beteiligt});
 }
 function zeige(e){schlange.push(e);if(!laeuft)naechste();}
 function naechste(){const e=schlange.shift();if(!e){laeuft=false;return;}laeuft=true;
@@ -156,9 +159,11 @@ function naechste(){const e=schlange.shift();if(!e){laeuft=false;return;}laeuft=
   setTimeout(()=>{d.classList.add('weg');setTimeout(()=>{d.remove();naechste();},700);},8000);}
 function fehler(e){console.error('NFL-Ansicht:',e);const f=$('fehler');f.textContent='NFL/Sleeper: '+(e&&e.message||e);f.style.display='block';}
 async function tick(){
-  try{if(!woche||Date.now()%(30*6e4)<6e4)await stammdaten();await nfl();try{await projektionen();}catch(e){console.warn('Prognosen nicht verfügbar:',e);}await fantasy();await spielzuege();}
+  try{if(!woche||Date.now()%(30*6e4)<6e4)await stammdaten();try{await projektionen();}catch(e){console.warn('Prognosen nicht verfügbar:',e);}const [sb,mu]=await Promise.all([J(ESPN),J(SL+'league/'+LIGA+'/matchups/'+woche)]);await nfl(sb);await fantasy(mu);
+  neueZuege.forEach(x=>zug(x.p,x.g,ersterLauf));ersterLauf=false;
+  if(Date.now()-sumZeit>6e4){sumZeit=Date.now();await spielzuege();}}
   catch(e){fehler(e);}
-  clearTimeout(timer);timer=setTimeout(tick,liveNFL?2e4:12e4);
+  clearTimeout(timer);timer=setTimeout(tick,liveNFL||bald?1e4:12e4);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
 if(new URLSearchParams(location.search).has('meldungen')){let k=0;const demo=()=>{if(!alt||!Object.keys(starter).length){setTimeout(demo,1500);return;}
