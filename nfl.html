@@ -51,14 +51,14 @@ const LIGA='1390761671420559360',ICH='knacksi2glory',SL='https://api.sleeper.app
 const $=id=>document.getElementById(id),E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f2=n=>(Math.round(n*100)/100).toFixed(2);
 const J=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u.split('?')[0]+' → HTTP '+r.status);return r.json();};
-const START=Date.now();let bald=false,neueZuege=[],sumZeit=0,ersterLauf=true,farbe={},logo={},starter={},gesehen={},spielGeprueft={},schlange=[],laeuft=false,gegner={},woche=null,saison=null,teams={},proj={},projZeit=0,projWoche=null,spiele={},alt=null,liveNFL=false,timer=null,erster=true;
+const START=Date.now();let wertung={},bald=false,neueZuege=[],sumZeit=0,ersterLauf=true,farbe={},logo={},starter={},gesehen={},spielGeprueft={},schlange=[],laeuft=false,gegner={},woche=null,saison=null,teams={},proj={},projZeit=0,projWoche=null,spiele={},alt=null,liveNFL=false,timer=null,erster=true;
 const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p;};
 function rest(team){const g=spiele[team];if(!g)return 0;if(g.state==='pre')return 1;if(g.state==='post')return 0;
   const [m,s]=String(g.clock||'0:00').split(':').map(Number);const per=g.period||1;if(per>4)return .03;return Math.max(0,Math.min(1,((4-per)*15+(m||0)+(s||0)/60)/60));}
 function toast(html,kl){const t=document.createElement('div');t.className='toast '+(kl||'');t.innerHTML=html;const box=$('toasts');box.appendChild(t);
   while(box.children.length>4)box.firstChild.remove();setTimeout(()=>{t.classList.add('weg');setTimeout(()=>t.remove(),600);},12000);}
 async function stammdaten(){
-  const [st,users,rosters]=await Promise.all([J(SL+'state/nfl'),J(SL+'league/'+LIGA+'/users'),J(SL+'league/'+LIGA+'/rosters')]);
+  const [st,users,rosters,lg]=await Promise.all([J(SL+'state/nfl'),J(SL+'league/'+LIGA+'/users'),J(SL+'league/'+LIGA+'/rosters'),J(SL+'league/'+LIGA)]);wertung=lg.scoring_settings||{};
   woche=st.display_week||st.week;saison=st.season;
   const um={};users.forEach(u=>um[u.user_id]=u);
   const tab=rosters.slice().sort((a,b)=>(b.settings.wins-a.settings.wins)||((b.settings.fpts+b.settings.fpts_decimal/100)-(a.settings.fpts+a.settings.fpts_decimal/100)));
@@ -71,7 +71,8 @@ async function projektionen(){
   if(projWoche===woche&&Date.now()-projZeit<15*6e4)return;
   const pos=['QB','RB','WR','TE','K','DEF'].map(p=>'position[]='+p).join('&');
   const d=await J('https://api.sleeper.com/projections/nfl/'+saison+'/'+woche+'?season_type=regular&'+pos);
-  proj={};d.forEach(p=>{const pl=p.player||{};proj[p.player_id]={p:(p.stats&&p.stats.pts_ppr)||0,t:p.team||pl.team,vn:pl.first_name||'',nn:pl.last_name||'',pos:pl.position||''};});projZeit=Date.now();projWoche=woche;
+  const TA={WAS:'WSH',JAC:'JAX',LA:'LAR'},pkt=st=>Object.keys(st||{}).reduce((s,k)=>s+(typeof st[k]==='number'&&typeof wertung[k]==='number'?st[k]*wertung[k]:0),0);
+  proj={};d.forEach(p=>{const pl=p.player||{},tm=p.team||pl.team;proj[p.player_id]={p:Object.keys(wertung).length?pkt(p.stats):((p.stats&&p.stats.pts_ppr)||0),t:TA[tm]||tm,vn:pl.first_name||'',nn:pl.last_name||'',pos:pl.position||''};});projZeit=Date.now();projWoche=woche;
 }
 async function nfl(d){
   spiele={};liveNFL=false;bald=false;neueZuege=[];const jetzt=Date.now();
