@@ -94,7 +94,7 @@ async function fantasy(mu){
   const paare={};mu.forEach(m=>{if(m.matchup_id==null)return;(paare[m.matchup_id]=paare[m.matchup_id]||[]).push(m);});
   const liste=Object.values(paare).filter(p=>p.length===2).map(p=>{
     const s=p.map(m=>{let pr=0,va=0;(m.starters||[]).forEach((id,k)=>{if(!id||id==='0')return;const ist=(m.starters_points&&m.starters_points[k])||0,pj=proj[id];
-        const r=pj?rest(pj.t):0,rp=pj?pj.p*r:0;pr+=ist+rp;va+=Math.pow(.85*rp,2);});
+        const r=pj?rest(pj.t):0,rp=pj?pj.p*r:0;pr+=ist+rp;va+=Math.pow(.9*rp,2);});
       return {id:m.roster_id,pts:m.points||0,proj:pr,va,t:teams[m.roster_id]||{name:'?',rec:'',platz:''}};});
     const sd=Math.sqrt(s[0].va+s[1].va),dif=s[0].proj-s[1].proj;
     const w0=sd<.01?(dif>0?1:dif<0?0:.5):Phi(dif/sd);s[0].w=w0;s[1].w=1-w0;
